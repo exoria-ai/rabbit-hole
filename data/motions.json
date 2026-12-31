@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "stride": 524,
+  "license": "See NOTICE.md for motion credits and terms",
+  "sha256": "e045ebdf27c0af0e9c7768ce8b36bba6f48af824562d4090f2f3f7c36dd8bc69",
+  "clips": [
+    {
+      "id": "flow",
+      "name": "Fight sequence",
+      "offset": 0,
+      "frames": 800,
+      "seconds": 6.666666666666667,
+      "loop": true,
+      "peak": 0.85875,
+      "yaw": -49
+    },
+    {
+      "id": "cross",
+      "name": "One-two",
+      "offset": 419200,
+      "frames": 192,
+      "seconds": 1.1725240000000001,
+      "loop": true,
+      "peak": 0.4479166666666667,
+      "yaw": -45
+    },
+    {
+      "id": "snap",
+      "name": "Front kick",
+      "offset": 519808,
+      "frames": 232,
+      "seconds": 1.4673168000000003,
+      "loop": true,
+      "peak": 0.5517241379310345,
+      "yaw": -73
+    },
+    {
+      "id": "arc",
+      "name": "Low roundhouse",
+      "offset": 641376,
+      "frames": 229,
+      "seconds": 1.3913927279999998,
+      "loop": true,
+      "peak": 0.4148471615720524,
+      "yaw": -44
+    },
+    {
+      "id": "sky",
+      "name": "High roundhouse",
+      "offset": 761372,
+      "frames": 238,
+      "seconds": 1.4587516,
+      "loop": true,
+      "peak": 0.47478991596638653,
+      "yaw": -56
+    },
+    {
+      "id": "turn",
+      "name": "Spinning hook",
+      "offset": 886084,
+      "frames": 275,
+      "seconds": 1.6721963999999996,
+      "loop": true,
+      "peak": 0.6981818181818182,
+      "yaw": -37
+    },
+    {
+      "id": "twin",
+      "name": "Double roundhouse",
+      "offset": 1030184,
+      "frames": 324,
+      "seconds": 1.9304999999999999,
+      "loop": true,
+      "peak": 0.5092592592592593,
+      "yaw": -47
+    },
+    {
+      "id": "rise",
+      "name": "Rising combination",
+      "offset": 1199960,
+      "frames": 343,
+      "seconds": 2.043708333333333,
+      "loop": true,
+      "peak": 0.5306122448979592,
+      "yaw": -62
+    },
+    {
+      "id": "leap",
+      "name": "Flying front kick",
+      "offset": 1379692,
+      "frames": 297,
+      "seconds": 1.6224634377224203,
+      "loop": true,
+      "peak": 0.5521885521885522,
+      "yaw": -66
+    },
+    {
+      "id": "scythe",
+      "name": "Flying roundhouse",
+      "offset": 1535320,
+      "frames": 326,
+      "seconds": 1.779875870967742,
+      "loop": true,
+      "peak": 0.4723926380368098,
+      "yaw": -53
+    },
+    {
+      "id": "flip",
+      "name": "Back tuck",
+      "offset": 1706144,
+      "frames": 323,
+      "seconds": 2.683333333333333,
+      "loop": false,
+      "peak": 0.5652173913043478,
+      "yaw": -74
+    },
+    {
+      "id": "walk",
+      "name": "Walk",
+      "offset": 1875396,
+      "frames": 100,
+      "seconds": 1.0714285714285714,
+      "loop": true,
+      "peak": 0.4633333333333334,
+      "yaw": 0
+    },
+    {
+      "id": "run",
+      "name": "Run",
+      "offset": 1927796,
+      "frames": 80,
+      "seconds": 0.6666666666666666,
+      "loop": true,
+      "peak": 0.47800000000000004,
+      "yaw": 0
+    }
+  ]
+}

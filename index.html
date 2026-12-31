@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Rabbit Hole · @AIMachineDream. Read LICENSE and NOTICE.md before reuse. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Explore a neutral Google GNM rig in WebGPU. Inspect a pose, change body shape and take the animation into your own tools.">
+  <title>Rabbit Hole · Motion study</title>
+  <link rel="stylesheet" href="studio.css">
+  <link rel="icon" type="image/svg+xml" href="rabbit.svg">
+  <link rel="license" href="NOTICE.md">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <canvas aria-label="Posed GNM figure. Drag to orbit. Right drag to pan. Scroll to zoom." tabindex="0"></canvas>
+  <header>
+    <img src="rabbit.svg" alt="" width="42" height="42">
+    <h1>Rabbit Hole</h1>
+    <span class="edition">Motion study</span>
+    <div class="tools">
+      <button id="reset" aria-label="Reset camera" title="Reset camera (R)">
+        <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.6 6M4 5v6h6"/></svg>
+      </button>
+      <button id="about" title="Project and controls" aria-label="About and controls">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></svg>
+      </button>
+      <button id="export" title="Download this movement and its rig as a GLB" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        <span>Export </span>GLB
+      </button>
+    </div>
+  </header>
+  <main>
+    <nav id="clips" aria-label="Movement">
+      <h2>Movements <span id="total"></span></h2>
+      <div id="list"></div>
+    </nav>
+    <section class="inspector" aria-label="Display">
+      <div class="modes" role="group" aria-label="Show">
+        <button data-mode="0" aria-pressed="true">Surface</button>
+        <button data-mode="1" aria-pressed="false">Mesh</button>
+        <button data-mode="2" aria-pressed="false">Rig</button>
+      </div>
+      <div class="tune">
+        <label for="shape">Shape <output id="value">0.00</output></label>
+        <input id="shape" aria-label="Body shape" type="range" min="-1" max="1" step=".01" value="0">
+        <label class="switch">Distribute twist<input type="checkbox" id="twist" checked></label>
+      </div>
+      <p id="stat"></p>
+    </section>
+  </main>
+  <footer>
+    <button id="play" aria-label="Play" disabled>
+      <svg viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5Z"/></svg>
+    </button>
+    <div class="current">
+      <label for="choose" class="sr">Movement</label>
+      <select id="choose"></select>
+      <strong id="name"></strong>
+    </div>
+    <input id="phase" aria-label="Scrub motion" type="range" min="0" max="1" step=".0001" value="0">
+    <label class="sr" for="rate">Playback speed</label>
+    <select id="rate" title="Playback speed">
+      <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option>
+    </select>
+  </footer>
+  <p id="status" role="status">Preparing the rig…</p>
+  <noscript>Enable JavaScript to view the animation.</noscript>
+  <dialog aria-labelledby="title">
+    <form method="dialog"><button aria-label="Close" title="Close">×</button></form>
+    <h2 id="title">Inside the rig</h2>
+    <p>One neutral Google GNM body, 13 movements. Each pose drives 64 joints. Another 24 transforms spread rotation along the limbs. Switch off twist and watch the forearms during a punch.</p>
+    <p>Drag to orbit. Right-drag or use two fingers to pan. Scroll or pinch to zoom. Space plays and pauses. The arrow keys step through samples when paused. R resets the camera.</p>
+    <p>Export GLB saves the selected motion at full speed with the current body shape and twist setting. Details and terms are in <a href="NOTICE.md">the project notes</a>.</p>
+    <p><a href="https://x.com/AIMachineDream" target="_blank" rel="noopener noreferrer">Work with me ↗</a></p>
+  </dialog>
+</body>
+</html>

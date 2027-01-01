@@ -1,0 +1,60 @@
+#swatches{display:grid;grid-template-columns:repeat(10,1fr);grid-auto-rows:18px;border-radius:9px;overflow:hidden;
+ isolation:isolate;touch-action:none;box-shadow:0 0 0 1px #fff2;margin-bottom:7px}
+#swatches button{touch-action:none;background:var(--color);box-shadow:inset 0 0 0 .5px #1e192130}
+#swatches button:is(:focus-visible,[aria-pressed=true]){z-index:1;outline:0;box-shadow:inset 0 0 0 1px #171416cc,inset 0 0 0 3px #fff}
+#swatches button:focus-visible:after{content:"";height:4px;width:4px;background:white;box-shadow:0 0 0 1px #2219199e;border-radius:50%}
+#lightGrid{
+ position:relative;overflow:hidden;height:clamp(66px,11dvh,94px);border:1px solid var(--line);border-radius:13px;
+ touch-action:none;cursor:crosshair;isolation:isolate;
+ background:linear-gradient(#ffffff12 1px,transparent 1px) center/100% 16.66%,
+ linear-gradient(90deg,#ffffff12 1px,transparent 1px) center/10% 100%,
+ linear-gradient(0deg,#ffffff25,#ffffff25) center/100% 1px no-repeat,
+ linear-gradient(0deg,#ffffff25,#ffffff25) center/1px 100% no-repeat,#111214
+}
+#lightGrid:focus-within,#colourField:focus-within,#lensGrid:focus-within{outline:2px solid var(--light);outline-offset:2px}
+#lightGrid input,#colourField input,#lensGrid input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#lightGrid i,#lightGrid:before{position:absolute;left:var(--az);top:var(--el);border-radius:50%;background:var(--tint);transform:translate(-50%,-50%);pointer-events:none}
+#lightGrid i{width:calc(.86567 * var(--diameter));height:var(--diameter);border-radius:13%;box-shadow:0 0 0 2px #1119,0 0 0 3px #fff9,0 2px 8px #0004}
+#lightGrid:before{content:'';width:calc(5 * var(--diameter));height:calc(5 * var(--diameter));opacity:.19;filter:blur(22px)}
+#degree{position:absolute;bottom:6px;right:7px;pointer-events:none;font-variant-numeric:tabular-nums;background:#0d0d0eaa;color:#ddd9d5;border-radius:6px;padding:2px 6px;font-size:11px}
+#lamp .sizeRow{margin:7px 0;border-bottom:1px solid var(--line);padding-bottom:7px}
+#focusRead{margin-left:auto;color:var(--sub);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#lensChart{grid-column:1/-1;border-top:1px solid var(--line);margin-top:9px;padding-top:8px}
+.lensRead{display:flex;align-items:center;gap:9px;min-height:23px;font-size:12px;font-variant-numeric:tabular-nums}
+.lensRead output{color:var(--light)}
+#lensGrid{position:relative;touch-action:none;cursor:crosshair;isolation:isolate;border-radius:11px;border:1px solid var(--line);
+ height:clamp(88px,11.4dvh,114px);margin-top:3px;font-size:10px;font-variant-numeric:tabular-nums;color:#c4bfb9;
+ background:linear-gradient(155deg,#17181a,#292420);--x0:42px;--x1:17px;--y0:11px;--y1:23px;user-select:none}
+#lensField{position:absolute;inset:var(--y0) var(--x1) var(--y1) var(--x0);pointer-events:none;
+ background:linear-gradient(#ffffff14 1px,transparent 1px) 0 0 / 100% 25%,linear-gradient(#ffffff14,#ffffff14) bottom/100% 1px no-repeat}
+.lensAxis{position:absolute;inset:var(--y0) var(--x1) 0 var(--x0);pointer-events:none}
+.lensAxis span{position:absolute;inset-block:0 3px;transform:translateX(-50%);display:flex;align-items:end}
+.lensAxis span:before{content:'';position:absolute;inset-block:0 calc(var(--y1) - 3px);background:#fff2;width:1px;left:50%}
+.stopAxis{position:absolute;top:var(--y0);bottom:var(--y1);left:0;width:calc(var(--x0) - 8px);pointer-events:none}
+.stopAxis span{position:absolute;right:0;transform:translateY(-50%)}
+.stopAxis span:nth-child(2){top:43.478%}
+.stopAxis span:last-child{top:100%}
+#lensField:before,#lensField:after{content:'';position:absolute;background:#ffdbad85;pointer-events:none}
+#lensField:before{left:var(--fx);width:1px;inset-block:0}
+#lensField:after{top:var(--fy);height:1px;inset-inline:0}
+#lensField i{position:absolute;top:var(--fy);left:var(--fx);transform:translate(-50%,-50%);z-index:1;width:12px;height:12px;border-radius:50%;
+ background:#ffe5c2;box-shadow:0 0 0 1px #000b,0 0 0 3px #f7cfaa5c,0 1px 6px #0006}
+#colourField{position:relative;isolation:isolate;touch-action:none;cursor:crosshair;height:clamp(48px,6.1dvh,62px);border-radius:11px;
+ background:linear-gradient(to top,white 0%,#fff0 100%),linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#colourField i{position:absolute;left:clamp(7px,var(--h),100% - 7px);top:clamp(7px,var(--s),100% - 7px);width:14px;height:14px;
+ border:2px solid white;border-radius:50%;background:var(--tint);box-shadow:inset 0 0 0 1px #0005,0 0 0 1px #000b,0 2px 5px #0007;pointer-events:none;transform:translate(-50%,-50%)}
+#moodPad{position:relative;height:clamp(170px,26dvh,225px);cursor:crosshair;touch-action:none;outline-offset:1px;border-radius:12px}
+#moodPad:focus-visible{outline:1px solid var(--light)}
+#moodMap{position:absolute;inset:17% 17% 15%;pointer-events:none}
+#moodMap:before{content:'';position:absolute;inset:0;clip-path:polygon(var(--rim));
+ background:radial-gradient(ellipse,#242020e6,#24202029 90%),conic-gradient(from 0deg,#c38a666b,#ed915e88,#eca27275,#c0a87a62,#79999469,#6b80a36e,#8478a16b,#b965796b,#c38a666b)}
+#moodMap svg{position:absolute;width:100%;height:100%;overflow:visible;stroke:#ffe2be2b;stroke-width:1.15}
+#moodMap .rim{stroke:#fee4c763}
+#moodMap #moodLine{stroke:var(--light);stroke-width:1.4}
+#moodPoint{position:absolute;width:14px;height:14px;border-radius:50%;background:#ffe0be;
+ transform:translate(-50%,-50%);border:2px solid #211a16;box-shadow:0 0 0 1px #ffdcb6bc,0 1px 10px #0009}
+#moodPad button{position:absolute;transform:translate(-50%,-50%);font-weight:470;color:#d8d0c9;padding:0 4px;
+ min-height:28px;min-width:32px;font-size:12px;letter-spacing:-.01em;touch-action:none;border-radius:10px}
+#moodPad button:is(:hover,[aria-pressed=true]){color:var(--light);text-shadow:0 0 13px #ffb27b5c}
+#moodPad button[aria-pressed=true]{font-weight:630}
+#moodPad #restMood{top:51%;left:50%;height:32px;padding-top:23px;font-size:10px;text-shadow:0 1px 4px #000}

@@ -66,7 +66,7 @@ export function palette(def, local, root, distribute=true) {
 }
 
 // Reference implementation for CPU clients, regression tests and foot contact.
-// The player uses the equivalent six-influence vertex shader.
+// The player uses the equivalent six-influence compute shader.
 export function skin(m, rest, index, weight, out, first=0, last=rest.length/3) {
   for (let v=first; v<last; v++) {
     const k=v*6, p=v*3, x=rest[p], y=rest[p+1], z=rest[p+2]

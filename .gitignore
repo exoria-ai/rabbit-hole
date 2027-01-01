@@ -4,5 +4,10 @@ node_modules/
 *.glb
 *.npz
 rebuilt/
-study.html
-Rabbit-Hole-Study.html
+*.html
+!index.html
+*.obj
+
+# Local workshop results
+/MyStudy/
+/MyVariant/

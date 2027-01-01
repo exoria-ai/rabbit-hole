@@ -1,100 +1,96 @@
-# Rabbit Hole · Motion study
+# Rabbit Hole · Studio
 
-Inspect a working character rig in a browser, then take the same motion into a 3D tool. One neutral Google GNM body drives 13 sequences, from a single walking stride to an airborne turn. Pause a kick, orbit it, switch from surface to joints and move the body-shape slider without losing the pose.
+Watch a walk cycle, pause on a step and switch to **Strain** to see where the mesh stretches. Rabbit Hole runs a rigged character, 13 movements and a lighting studio in your browser.
 
-[Downloads](https://github.com/exoria-ai/rabbit-hole/releases) · [Noncommercial terms](NOTICE.md) · [Contact @AIMachineDream](https://x.com/AIMachineDream)
+[**Download the studio**](https://github.com/exoria-ai/rabbit-hole/releases/download/v0.3.0/Rabbit-Hole-Study.html) · [Source ZIP](https://github.com/exoria-ai/rabbit-hole/releases/download/v0.3.0/Rabbit-Hole-Noncommercial.zip) · [Animated GLB](https://github.com/exoria-ai/rabbit-hole/releases/download/v0.3.0/Rabbit-Hole-Study.glb) · [Build your own character](START-HERE.md)
 
-![A flying roundhouse on the neutral training rig in the browser](preview.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="preview.png">
+  <img src="walk.webp" alt="A woman in a teal and gold training suit walking, with a close-up of her face and a view of her moving rig." width="1390">
+</picture>
 
-This example shares the rig, sampled movements, skinning math and a small WebGPU player. It includes a synthetic training suit on the stock template. The hosted cast, fitted faces, hair, wardrobe, muscle surfaces, detailed skin shaders and the original simulation tools stay in the full project.
+*One stride from Walk, rendered three ways with the included starter. [Still image](preview.png)*
 
 ## Try it
 
-For a quick look, download **Rabbit-Hole-Study.html** from [Releases](https://github.com/exoria-ai/rabbit-hole/releases) and open it in a WebGPU browser. It includes the rig, player, motions and notices. Choose **Fight sequence**, pause on a kick and switch between **Surface**, **Mesh** and **Rig** to see how the pose is built.
+Open the downloaded HTML in a WebGPU browser. Press **Play** to pull back from the opening portrait and start walking. Click **Walk** to choose another movement. Drag to turn the camera, scroll to zoom and use the timeline to pause on any pose. The viewer works offline.
 
-For Blender or another glTF viewer, download **Rabbit-Hole-Study.glb**. If the importer uses only four weights per vertex, choose **Rabbit-Hole-Study-4-weights.glb**. Both include all 13 clips.
+- **Model** shows the surface, mesh, strain or rig. Teal marks compression and amber marks stretch relative to the rest shape. This measures changes in edge length.
+- **Style** changes the eyes, hair, lips, suit, trim and foil. **Mood** blends expressions.
+- **Studio** controls the softbox, lens, aperture, fill, eye highlights and backdrop.
 
-## Run from source
+The starter is a stylized sculpt on the public Google GNM body. [Juniper](https://github.com/exoria-ai/rabbit-hole/releases/download/v0.3.0/Juniper.html) is a second example with different facial proportions, hair guides and fabric. Both use the same rig. The detailed characters, simulated garments, anatomical models and soundtrack from the full demo are separate.
 
-Use Node.js 22 or later. All runtime assets are included. The player makes no external requests.
+## Build from source
 
-```sh
-node tools/serve.mjs
-```
-
-Open [127.0.0.1:8080](http://127.0.0.1:8080) in a WebGPU-capable browser. Pass `0` after the command for a free port. You can also serve the directory as static files on HTTPS. The browser needs a server for modules and binary assets.
-
-- Click a movement to play it. Use the timeline to pause and scrub. Space toggles playback when the canvas has focus. Arrow keys step through samples while paused.
-- Drag to orbit, right-drag to pan and scroll to zoom. On touchscreens drag with one finger or pinch and move with two. R resets the view.
-- Use **Rig** to inspect the joints or **Mesh** for the triangle edges. Try **Distribute twist** on the forearm during One-two. Shape moves one stock GNM coordinate from −1 to +1.
-- **Export GLB** saves the current movement with the displayed body shape and twist setting. The clip includes all samples at its original speed. Viewing mode, playback speed, camera and environment are preview settings.
-
-To rebuild the single-file player, put `esbuild` on the command path or set `ESBUILD` to its executable path. The release uses esbuild 0.28.2. This optional packaging step is the only JavaScript build step.
+Extract the ZIP and use Node.js 22 or later in the folder containing `package.json`. No dependency install or network connection is required.
 
 ```sh
-node tools/standalone.mjs study.html
+node tools/standalone.mjs studio.html
+node tools/verify.mjs studio.html
 ```
 
-## Use with other tools
+Open `studio.html` directly, or run `node tools/serve.mjs` for a local preview at [127.0.0.1:8080](http://127.0.0.1:8080). Use `node tools/serve.mjs 0` for an automatically selected port.
+
+## Make a character
+
+Follow [the workshop](START-HERE.md) to build Juniper or edit your own sculpt. The short example below changes the starter’s shoulders and cheekbones and embeds the result in a standalone viewer.
 
 ```sh
-node tools/export.mjs study.glb
-node tools/export.mjs compatible.glb --four
+node tools/example.mjs edit.obj
+node tools/standalone.mjs own.html --model edit.obj
+node tools/verify.mjs own.html --model edit.obj
 ```
 
-Both commands create a new GLB containing the neutral rig, vertex colours and all 13 named animations. The default preserves six weights in two glTF attribute sets. For a loader that reads only JOINTS_0 and WEIGHTS_0, the second command keeps and renormalizes the four largest weights. Expect small deformation differences at joints. Import the file as glTF 2.0 and choose an animation. The exports embed attribution in asset.extras.notices. Keep the notices with files that leave the project.
+Open `own.html` and move **Model → Custom** between stock and the edited shape. **Load OBJ** previews a sculpt for the current tab. Building with `--model` saves its coordinates in the HTML. Anyone with the file can extract that geometry. See the [mesh requirements](MODEL.md) before sculpting.
 
-## Use the rig without a GPU
+## Controls
 
-```js
-import {loadRig, loadClips} from './tools/read.mjs'
-import {sample} from './src/assets.js'
-import {palette, skin} from './src/rig.js'
+Shift-drag or right-drag to pan. Pinch to zoom or use two fingers to pan on touchscreens. With the canvas focused, Space toggles playback, arrow keys step paused frames, R restores the figure and F toggles full screen where supported. The camera icon saves a PNG.
 
-const rig = loadRig()
-const clip = loadClips().get('scythe')
-const {local, root} = sample(clip, clip.peak)
-const {m, position} = palette(rig, local, root)
-const xyz = new Float32Array(rig.position.length)
-skin(m, rig.position, rig.index, rig.weight, xyz)
-console.log(position[11], xyz.length / 3)  // right hand in metres and vertex count
-```
+Enable **Slow orbit at impact** for a camera move around the peak of an action. Dragging or zooming returns camera control to you.
 
 ## How it works
 
-1. [assets.js](src/assets.js) reads the stock mesh and local rotations. Shape changes the template and the eye joint anchors together. Keys interpolate on the shorter quaternion arc.
-2. [rig.js](src/rig.js) walks the 64-control hierarchy in parent order. It distributes twist along the limbs and makes 88 three-row transforms. Each includes the offset from the rest anchor.
-3. [renderer.js](src/renderer.js) uploads a small joint palette per pose. [studio.wgsl](src/studio.wgsl) skins positions and normals with six influences and shades the synthetic panels. A paused scene draws only when something changes.
-4. [glb.js](src/glb.js) bakes the same twist adjustments into standard animated child nodes. Four additional pivots keep the proximal rotation corrections separate from the control chain. A GLB can therefore have 92 joint nodes for 88 deformation transforms.
+| Stage | Code | What happens |
+| --- | --- | --- |
+| Motion | [assets.js](src/assets.js), [rig.js](src/rig.js), [stage.js](src/stage.js) | Interpolate 64 local rotations, distribute twist across 88 transforms, and frame a sampled swept volume. Orbit timing integrates the speed ramp without jumping to a new pose. |
+| Deformation | [model.js](src/model.js), [studio.wgsl](src/studio.wgsl) | Pack six joints per vertex, deform the template, then recompute normals and signed curvature from neighbouring triangles. The lamp, surface and wireframe share one posed buffer. |
+| Surface detail | [passes.js](src/passes.js), [fields](shaders/fields) | Generate iris fibres, follicles, cell boundaries, lip relief and pigment in GPU memory. Gradient fields are scaled in texels per millimetre. |
+| Materials | [weave](shaders/weave.wgsl), [dermis](shaders/dermis.wgsl), [iris](shaders/iris.wgsl), [water](shaders/water.wgsl), [foil](shaders/foil.wgsl) | Evaluate knit seams, satin reflection, brushed wool, skin relief, iris colour, wet highlights and foil facets against the studio lights. |
+| Hair | [fibres.js](src/fibres.js), [strands](shaders/strands.wgsl) | Seed eyebrows, lashes and hair on template triangles. Precompute the eight points of each bob guide in rest space. Project ribbons with subpixel coverage and store optical depth separately from opaque surfaces. |
+| Lighting and camera | [stage](shaders/stage.wgsl), [camera.js](src/camera.js), [lens.js](src/lens.js) | Combine a rectangular key, fill, rim, shadow map and contact shadows. A thin lens uses a cropped 35.9 × 24 mm sensor. Focus favours an in-frame, forward-facing eye and falls back to projected joints. |
+| Image | [renderer.js](src/renderer.js), [film](shaders/film), [optics.js](src/optics.js) | Spread diffuse light separately from highlights, integrate aperture samples, grade the result and antialias edges. After a short pause the surface view refines over four passes, then rendering stops. |
+| Export | [glb.js](src/glb.js) | Bake twist into glTF child nodes and store animated joint rotations and root positions with a simple vertex-colour suit. |
 
-The player interpolates recorded poses and repeats the actions in place. Walk and Run each store one full stride. Root height was adjusted for ground contact on the mean body. Changing the shape, interpolating between samples, or importing into a different renderer can shift contact slightly.
+The WGSL in `shaders/fields` and `shaders/film` is generated shader source. It runs directly in the browser. Edit these files to change the individual kernels. [programs.js](src/programs.js) gives their order and separates the shared material module from independent compute programs.
 
-Each frame sends just over 5 KiB of uniforms, including the camera and rig overlay. The vertex shader applies up to six weights per vertex. Changing Shape updates only positions, normals and panel distances. The joint indices, weights and triangles stay on the GPU. Mesh creates its unique edge list on first use. Pausing playback stops the render loop until the view changes.
+## Checks and exchange
 
-## Inspect or replace the data
+```sh
+node --test
+node tools/export.mjs motion.glb
+node tools/export.mjs compatible.glb --four
+```
 
-All numeric arrays are little-endian. Coordinates are right-handed, in metres, with +Y up and the body facing +Z. In the world-aligned rest orientation the local rotations are identity.
+The [release](https://github.com/exoria-ai/rabbit-hole/releases/tag/v0.3.0) includes a [four-weight GLB](https://github.com/exoria-ai/rabbit-hole/releases/download/v0.3.0/Rabbit-Hole-Study-4-weights.glb) and [Juniper’s rig](https://github.com/exoria-ai/rabbit-hole/releases/download/v0.3.0/Juniper.glb).
 
-| File | Layout |
-| --- | --- |
-| data/neutral.json | Bind anchors, parent indices, driver mapping, fractions, bone axes and binary slices as [byte offset, element count] |
-| data/neutral.bin | Float32 positions and shape deltas, uint16 triangle indices, six uint8 indices and six float32 weights per vertex, uint8 part identifiers |
-| data/motions.json | Clip byte offsets, counts, seconds, loop flags and suggested view cues |
-| data/motions.bin | Each clip stores all pelvis offsets first as XYZ float32, then all local rotations in frame order as 64 XYZW int16 tuples scaled by 32,767. Each sample occupies 524 bytes across those two blocks. |
+CLI exports contain all 13 movements. The GLB button exports just the selected movement, with its model, shape and twist settings. `--four` keeps the four largest influences for importers without a second joint set. Both exports use a simple vertex-colour suit. The detailed shaders, expressions, hair, optics and camera timing stay in the viewer.
 
-For your own motion, keep the controller order in neutral.json. Translate the pelvis relative to the rest anchor. Express child rotations in parent space, convert to the rig's rest axes and normalize before packing. Store a closed clip without duplicating its first key, or set loop to false to interpolate through a distinct final key. The Back tuck includes its endpoint.
+The tests cover the startup camera, body topology, every stored motion sample, GLB reconstruction, OBJ validation, shader inventory, browser resource list and build. The verifier compares the entire HTML against a fresh build from these sources. To inspect the packaging, start at [html.mjs](tools/html.mjs). It maps the local ES modules to embedded URLs with an import map and replaces the development reader with [inline.js](tools/inline.js).
 
-To rebuild the stock model, fetch the pinned Google archive in [NOTICE.md](NOTICE.md), install NumPy in a Python environment and run the following. This step is optional.
+### Optional upstream rebuild
+
+To verify the stock inputs independently, obtain the pinned archive in [NOTICE.md](NOTICE.md). The release used Python 3.12.13 and NumPy 2.3.5 for this separate step.
 
 ```sh
 python3 tools/pack_gnm.py /path/to/gnm_body.npz --out rebuilt
-node --test test/*.test.mjs
 ```
 
-Tests cover asset integrity, the rest pose, signed quaternion equivalence, ground contact at every stored pose and an independent evaluation of exported glTF transforms against the player.
+Compare the resulting `neutral.bin`, `neutral.json` and `regions.bin` with the files in `data`. The packer checks the archive SHA-256 first. The motion bank is already included.
 
 ## Reuse
 
-The original software is available for noncommercial work under [PolyForm Noncommercial 1.0.0](LICENSE). Original motions use [CC BY-NC 4.0](licenses/CC-BY-NC-4.0.txt) except Run, which uses CC BY 4.0. Google GNM retains the upstream Apache 2.0 terms. This edition is source-available. See [NOTICE.md](NOTICE.md) for the full breakdown and credits.
+The original code is available under [PolyForm Noncommercial 1.0.0](LICENSE). Original motion contributions use [CC BY-NC 4.0](licenses/CC-BY-NC-4.0.txt), except Run, which uses [CC BY 4.0](licenses/CC-BY-4.0.txt). The Google GNM model retains its upstream terms. Read the [component notices and credits](NOTICE.md) before redistributing.
 
-For help bringing a custom character, rig or animation system into your browser project, [contact @AIMachineDream](https://x.com/AIMachineDream).
+For help implementing a character, animation rig or browser renderer, contact [@AIMachineDream](https://x.com/AIMachineDream).

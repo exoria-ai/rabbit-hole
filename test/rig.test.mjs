@@ -5,7 +5,7 @@ import {loadRig, loadClips, json, read} from '../tools/read.mjs'
 import {reshape, sample, readClips, readRig, stride} from '../src/assets.js'
 import {palette, skin} from '../src/rig.js'
 import {surface,edges} from '../src/surface.js'
-import {jointBytes} from '../src/renderer.js'
+import {jointBytes} from '../src/model.js'
 
 const rig=loadRig(), bank=loadClips()
 const out=new Float32Array(rig.position.length)

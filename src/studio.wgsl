@@ -1,159 +1,147 @@
-// Rabbit Hole · @AIMachineDream · See LICENSE and NOTICE.md for reuse.
+// Rabbit Hole · Studio. Frame and Film share the first seventeen 16-byte slots.
+// The rig works in metres. Camera, surface detail and shadow functions use mm.
 struct Frame {
-  eye: vec4f,
-  forward: vec4f,
-  right: vec4f,
-  up: vec4f,
-  view: vec4f,  // frustum slopes and lens shift
-  pixel: vec4f, // pixel dimensions, surface mode and pixel ratio
-  rows: array<vec4f,264>,
-  joint: array<vec4f,64>, // world position and parent
+    axis:array<vec4f,4>, light:array<vec4f,8>, layout0:vec4f, jitter:vec4f,
+    film:vec4f, material:vec4f, processing:vec4f,
+    irisOuter:vec4f, irisInner:vec4f, irisRays:vec4f,
+    textile:vec4f, trim:vec4f, lip:vec4f, clay:vec4f, box:vec4f, foil:vec4f,
+    brow:vec4f, eyeL:vec4f, eyeR:vec4f,
+    mood:vec4f, expression:vec4f, surface:vec4f,
+    rows:array<vec4f,264>
 }
-@group(0) @binding(0) var<uniform> frame: Frame;
+struct Source {
+    rest:vec4f, normal:vec4f, panel:vec4f, chart:vec4f,
+    weight:vec4f, tail:vec2f, joints:vec2u
+}
+struct Live { p:vec4f, n:vec4f }
+struct Output { @location(0) diffuse:vec4f, @location(1) spec:vec4f }
+@group(0) @binding(0) var<uniform> f:Frame;
+@group(0) @binding(1) var<storage,read> source:array<Source>;
+@group(0) @binding(2) var<storage,read_write> posed:array<Live>;
+@group(0) @binding(3) var<storage,read> live:array<Live>;
+@group(0) @binding(4) var<storage,read> triangles:array<u32>;
+@group(0) @binding(9) var<uniform> materialId:vec4u;
+@group(0) @binding(5) var fibres:texture_2d<f32>;
+@group(0) @binding(6) var melanin:texture_2d<f32>;
+@group(0) @binding(7) var vermilion:texture_2d<f32>;
+@group(0) @binding(8) var secondIris:texture_2d<f32>;
 
-fn project(p:vec3f) -> vec4f {
-  let d=p-frame.eye.xyz;
-  let z=dot(frame.forward.xyz,d);
-  let xy=vec2f(dot(d,frame.right.xyz),dot(d,frame.up.xyz))/frame.view.xy;
-  return vec4f(xy+frame.view.zw*z,z-0.04,z);
+fn falloff(d:vec2f, radius:vec2f)->f32 {
+    let r=d/radius;
+    return exp(-dot(r,r));
 }
 
-@vertex fn fullscreen(@builtin(vertex_index) i:u32) -> @builtin(position) vec4f {
-  return vec4f(f32(i&1u)*4-1,f32(i>>1u)*4-1,0,1);
+// A handful of broad, overlapping movements on the mean. Deform before
+// skinning. The material coordinates and the anchors stay in the bind pose.
+fn expressionDelta(v:Source)->vec3f{
+    let q=v.chart.xyz*1000.;
+    let part=v.rest.w;
+    if(q.y<1440. || q.z<60. || part==1. || part==3. || part==4.){return vec3f(0.);}
+    let m=f.mood;
+    let e=f.expression;
+    let a=abs(q.x);
+    let x=vec2f(a,q.y);
+    let front=smoothstep(65.,105.,q.z)*(1.-smoothstep(52.,76.,a));
+    let corners=falloff(x-vec2f(23.,1533.),vec2f(14.,16.));
+    let cheek=falloff(x-vec2f(42.,1561.),vec2f(19.,19.));
+    let brow=falloff(x-vec2f(33.,1624.),vec2f(27.,13.));
+    let inner=1.-smoothstep(8.,38.,a);
+    let jaw=(1.-smoothstep(1503.,1534.,q.y))*smoothstep(1452.,1490.,q.y);
+    let lower=v.panel.w;
+    let mouth=falloff(x-vec2f(4.,1533.),vec2f(26.,15.))*(1.-smoothstep(10.,24.,a));
+    let smile=m.y+1.15*m.z-.68*e.y;
+    let partLip=.94*m.z+e.z;
+    let eye=falloff(x-vec2f(31.,1604.),vec2f(11.,7.));
+    let upper=smoothstep(-1.,2.,q.y-1604.);
+    let pinch=m.x*1.1+m.z*1.9+e.x*1.35+1.2*m.y-1.5*e.z;
+    let height=(5.4*smile-.9*e.x)*corners+3.1*cheek*(m.z+m.y)
+       +brow*(5.4*m.w*step(0.,q.x)+6.5*e.z+4.7*e.y*inner-4.6*e.x*inner)
+       -5.*jaw*partLip+mouth*partLip*mix(2.7,-5.8,lower)+eye*mix(.75,-1.,upper)*pinch;
+    return front*vec3f(sign(q.x)*corners*(3.7*smile-2.1*e.z),height,cheek*smile*1.4-mouth*partLip)*.001;
 }
 
-fn shadow(p:vec2f, joint:u32, size:vec2f) -> f32 {
-  let point=frame.joint[joint].xyz;
-  let h=max(0.,point.y-0.045);
-  let q=(p-point.xz)/(size+0.3*h);
-  return exp(-dot(q,q)-h*6.);
+@compute @workgroup_size(128)
+fn deform(@builtin(global_invocation_id) id:vec3u){
+    let i=id.x;
+    if(i>=arrayLength(&source)){return;}
+    let v=source[i];
+    let shift=vec4u(0u,8u,16u,24u);
+    let a=(vec4u(v.joints.x)>>shift)&vec4u(255u);
+    let b=(vec4u(v.joints.y)>>shift)&vec4u(255u);
+    let slots=array<u32,6>(a.x,a.y,a.z,a.w,b.x,b.y);
+    let weights=array<f32,6>(v.weight.x,v.weight.y,v.weight.z,v.weight.w,v.tail.x,v.tail.y);
+    var x=vec4f(0.);var y=vec4f(0.);var z=vec4f(0.);
+    for(var k=0u;k<6u;k++){
+        let t=weights[k];
+        if(t<=0.){break;}
+        let row=slots[k]*3u;
+        x+=f.rows[row]*t;
+        y+=f.rows[row+1u]*t;
+        z+=f.rows[row+2u]*t;
+    }
+    let p=vec4f(v.rest.xyz+expressionDelta(v),1.);
+    let n=v.normal.xyz;
+    let normal=normalize(vec3f(dot(x.xyz,n),dot(y.xyz,n),dot(z.xyz,n)));
+    posed[i]=Live(vec4f(1000.*vec3f(dot(x,p),dot(y,p),dot(z,p)),1.),vec4f(normal,0.));
 }
 
-@fragment fn studio(@builtin(position) pix:vec4f) -> @location(0) vec4f {
-  let ndc=pix.xy/frame.pixel.xy*vec2f(2,-2)+vec2f(-1,1);
-  let uv=(ndc-frame.view.zw)*frame.view.xy;
-  let ray=frame.forward.xyz+uv.x*frame.right.xyz+uv.y*frame.up.xyz;
-  let glow=exp(-dot(uv-vec2f(0.05,0.05),uv-vec2f(0.05,0.05))*13.);
-  var rgb=vec3f(.034,.052,.066)+vec3f(.096,.144,.16)*glow;
-  let dist=-frame.eye.y / min(-.0002,ray.y);
-  let p=frame.eye.xz+dist*ray.xz;
-  let r=length(p);
-  let aa=max(fwidth(r),0.001);
-  let arc=1.-smoothstep(0.,aa*1.5,abs(r-1.24));
-  let ticks=abs(fract(atan2(p.x,p.y)*19.0986+0.5)-0.5);
-  let marks=(1.-smoothstep(0.0,max(0.07,fwidth(ticks)),ticks))
-    *(1.-smoothstep(.006,.009+aa,abs(r-1.21)));
-  let c=frame.joint[0].xz;
-  let q=p-c-vec2f(.14,-.12);
-  let broad=exp(-dot(q,q)*1.8);
-  let a=shadow(p,58u,vec2f(.112,.123))+shadow(p,62u,vec2f(.112,.123));
-  let b=shadow(p,59u,vec2f(.09,.125))+shadow(p,63u,vec2f(.09,.125));
-  let falloff=exp(-r*r*.22)*smoothstep(0.,.14,-ray.y)*step(0.,dist);
-  rgb+=falloff*(vec3f(.022,.040,.047)+vec3f(.08,.095,.10)*(arc+.64*marks));
-  rgb*=1.-min(.89,.46*broad+.47*a+.51*b)*falloff;
-  let grain=fract(52.982*fract(dot(pix.xy,vec2f(.06711,.005838))));
-  return vec4f(rgb+(grain-.5)*.008,1);
+@group(0) @binding(20) var<storage,read> offsets:array<u32>;
+@group(0) @binding(21) var<storage,read> ring:array<vec2u>;
+@group(0) @binding(22) var<storage,read_write> built:array<vec4f>;
+@group(0) @binding(23) var<storage,read> normals:array<vec4f>;
+
+// Rebuild normals after the skin and expression pass. The signed bend
+// is bounded at sharp folds and has a characteristic radius of 5 mm.
+@compute @workgroup_size(128)
+fn buildNormals(@builtin(global_invocation_id) tid:vec3u){
+    let id=tid.x;
+    if(id>=arrayLength(&live)){return;}
+    let p=live[id].p.xyz;
+    var sum=vec3f(0.);
+    var laplace=vec3f(0.);
+    var span2=0.;
+    var reference2=0.;
+    let inspect=f.layout0.z==3.;
+    for(var k=offsets[id];k<offsets[id+1u];k++){
+        let pair=ring[k];
+        let a=live[pair.x].p.xyz-p;
+        let b=live[pair.y].p.xyz-p;
+        sum+=cross(a,b);
+        laplace+=a+b;
+        span2+=dot(a,a)+dot(b,b);
+        if(inspect){
+            let r=source[id].rest.xyz;
+            let u=source[pair.x].rest.xyz-r;
+            let v=source[pair.y].rest.xyz-r;
+            reference2+=dot(u,u)+dot(v,v);
+        }
+    }
+    let n=normalize(select(live[id].n.xyz,sum,dot(sum,sum)>.000001));
+    let h=-10.*dot(laplace,n)/max(.001,span2);
+    // Fractional change of the RMS edge length in this vertex's one-ring.
+    let strain=sqrt(span2/max(.00001,1e6*reference2))-1.;
+    built[id]=vec4f(n,select(h*inverseSqrt(1.+h*h),strain,inspect));
+}
+
+@vertex fn shadow(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
+    return lightView(live[i].p.xyz);
 }
 
 struct Vertex {
-  @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dye:vec4f,
-  @location(3) first:vec4u, @location(4) last:vec4u,
-  @location(5) w:vec4f, @location(6) tail:vec2f,
-}
-struct Vary {
-  @builtin(position) clip:vec4f,
-  @location(0) world:vec3f,
-  @location(1) normal:vec3f,
-  @location(2) dye:vec4f,
-}
-
-@vertex fn skin(v:Vertex) -> Vary {
-  let slots=array<u32,6>(v.first.x,v.first.y,v.first.z,v.first.w,v.last.x,v.last.y);
-  let weights=array<f32,6>(v.w.x,v.w.y,v.w.z,v.w.w,v.tail.x,v.tail.y);
-  var x=vec4f(0); var y=vec4f(0); var z=vec4f(0);
-  for (var i=0u;i<6u;i++) {
-    let t=weights[i];
-    if (t<=0.) { break; }
-    let b=slots[i]*3u;
-    x+=frame.rows[b]*t;
-    y+=frame.rows[b+1]*t;
-    z+=frame.rows[b+2]*t;
-  }
-  let rest=vec4f(v.p,1);
-  let p=vec3f(dot(x,rest),dot(y,rest),dot(z,rest));
-  let n=normalize(vec3f(dot(x.xyz,v.n),dot(y.xyz,v.n),dot(z.xyz,v.n)));
-  return Vary(project(p),p,n,v.dye);
+    @builtin(position) clip:vec4f,
+    @location(0) p:vec3f, @location(1) n:vec3f, @location(2) chart:vec3f,
+    @location(3) dye:vec4f, @location(4) mask:vec4f, @location(5) flux:vec3f,
+};
+@vertex fn figure(@builtin(vertex_index) i:u32)->Vertex{
+    let v=source[i];
+    let p=live[i].p.xyz;
+    return Vertex(render(p),p,normals[i].xyz,v.chart.xyz,v.panel,
+      vec4f(v.rest.w,v.normal.w,v.chart.w,normals[i].w),panelFlux(p));
 }
 
-fn film(c:vec3f) -> vec3f {
-  let x=max(c,vec3f(0.));
-  let d=(x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14);
-  return pow(clamp(d,vec3f(0),vec3f(1)),vec3f(0.45455));
-}
-
-@fragment fn surface(input:Vary) -> @location(0) vec4f {
-  let v=normalize(frame.eye.xyz-input.world);
-  let n=normalize(input.normal);
-  let l=normalize(-frame.right.xyz*.76+vec3f(.2,1.05,.22)-frame.forward.xyz*.52);
-  let rim=normalize(frame.right.xyz*.78+vec3f(0,.64,0)+frame.forward.xyz*.6);
-  let width=max(fwidth(input.dye)*.64,vec4f(.001));
-  let panel=smoothstep(-width,width,input.dye);
-  var dye=mix(vec4f(.008,.018,.026,.51),vec4f(.015,.105,.119,.38),panel.y);
-  dye=mix(dye,vec4f(.72,.77,.74,.29),panel.x);
-  dye=mix(dye,vec4f(.96,.21,.03,.26),panel.z);
-  dye=mix(dye,vec4f(.003,.006,.009,.12),panel.w);
-  let r=dye.w;
-  let facing=clamp(dot(n,v),0.,1.);
-  let diffuse=.105+.84*max(0.,dot(n,l))+.28*max(0.,dot(n,rim))+.07*n.y;
-  let h=normalize(l+v);
-  let spec=pow(max(0.,dot(h,n)),3./(r*r))*(.026+pow(1.-r,3.)*.28);
-  let edge=pow(1.-facing,3.)*(.16+.45*max(0.,dot(n,rim)));
-  let amb=vec3f(.48,.74,.84)*edge;
-  let crest=pow(max(0.,dot(normalize(v+rim),n)),22.)*vec3f(.23,.37,.41);
-  var rgb=film(dye.rgb*diffuse+vec3f(1.,.92,.78)*spec+amb+crest);
-  if (frame.pixel.z>0.5) {
-    let dim=select(.96,.42,frame.pixel.z>1.5);
-    rgb=dim*(vec3f(.042,.082,.096)+vec3f(.050,.137,.17)*diffuse+amb*.52+crest*.27);
-  }
-  return vec4f(rgb,1);
-}
-
-@fragment fn wire(input:Vary) -> @location(0) vec4f {
-  let n=normalize(input.normal);
-  let strength=clamp(dot(n,normalize(frame.eye.xyz-input.world)),0.,1.);
-  return vec4f(vec3f(.38,.85,.9)*(.55+.4*strength),.52);
-}
-
-// Camera-facing capsules use the projected segment length. No extra mesh is
-// needed. Radius tracks the viewport, including high-DPI displays.
-struct Link {
-  @builtin(position) clip:vec4f,
-  @location(0) coord:vec2f,
-  @location(1) @interpolate(flat) size:vec2f,
-  @location(2) @interpolate(flat) side:f32,
-}
-@vertex fn bones(@builtin(vertex_index) i:u32, @builtin(instance_index) id:u32) -> Link {
-  let j=id+1u;
-  let a=project(frame.joint[u32(frame.joint[j].w)].xyz);
-  let b=project(frame.joint[j].xyz);
-  let start=a.xy/a.w;
-  let delta=(b.xy/b.w-start)*frame.pixel.xy*.5;
-  let len=max(length(delta),.001);
-  let d=select(delta/len,vec2f(1,0),len<.01);
-  let corner=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(1,1),vec2f(0,-1),vec2f(1,1),vec2f(0,1))[i];
-  let small=(j>=12u && j<32u)||(j>=36u && j<56u)||j==6u||j==7u;
-  let radius=select(4.2,1.5,small)*frame.pixel.w;
-  let ext=radius+2.;
-  let local=vec2f(mix(-ext,len+ext,corner.x),corner.y*ext);
-  let p=start+(d*local.x+vec2f(-d.y,d.x)*local.y)*2./frame.pixel.xy;
-  let warm=(j>=8u && j<32u)||(j>=56u && j<60u);
-  return Link(vec4f(p,0,1),local,vec2f(len,radius),select(0.,1.,warm));
-}
-@fragment fn skeleton(link:Link) -> @location(0) vec4f {
-  let p=link.coord; let len=link.size.x; let radius=link.size.y;
-  let coord=vec2f(p.x-clamp(p.x,0.,len),p.y);
-  let point=length(vec2f(min(abs(p.x),abs(len-p.x)),p.y));
-  let sd=min(length(coord)-radius*.37,point-radius);
-  let ink=mix(vec3f(.63,.96,1.),vec3f(1.,.5,.21),link.side);
-  return vec4f(mix(ink,vec3f(1),1.-smoothstep(radius*.23,radius*.63,point)),1.-smoothstep(-.8,.8,sd));
+@vertex fn cage(@builtin(vertex_index) id:u32)->WireVertex {
+    let v=live[triangles[id]];
+    var bary=vec3f(0.);
+    bary[id%3u]=1.;
+    return WireVertex(render(v.p.xyz),normals[triangles[id]],v.p.xyz,bary);
 }

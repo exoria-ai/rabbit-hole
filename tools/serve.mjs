@@ -3,18 +3,13 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {assets} from './files.mjs'
 
 const types={
+  '.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8',
   '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.svg':'image/svg+xml','.json':'application/json','.bin':'application/octet-stream','.wgsl':'text/plain; charset=utf-8'
 }
-const assets=new Set([
-  'index.html','studio.css','rabbit.svg','LICENSE','NOTICE.md','README.md',
-  'src/app.js','src/glb.js','src/assets.js','src/rig.js','src/renderer.js','src/surface.js','src/studio.wgsl',
-  'data/neutral.json','data/neutral.bin','data/motions.json','data/motions.bin',
-  'licenses/Google-GNM.txt','licenses/CC-BY-4.0.txt','licenses/CC-BY-NC-4.0.txt'
-])
-
 export function serve(port=0) {
   return createServer(async (req,res)=>{
     const raw=req.url.split('?')[0]

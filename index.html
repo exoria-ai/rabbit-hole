@@ -1,78 +1,164 @@
 <!doctype html>
-<!-- Rabbit Hole · @AIMachineDream. Read LICENSE and NOTICE.md before reuse. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="Explore a neutral Google GNM rig in WebGPU. Inspect a pose, change body shape and take the animation into your own tools.">
-  <title>Rabbit Hole · Motion study</title>
+  <meta name="description" content="Study the response of light, materials and a neutral motion rig in WebGPU.">
+  <title>Rabbit Hole · Studio</title>
   <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="pads.css">
   <link rel="icon" type="image/svg+xml" href="rabbit.svg">
   <link rel="license" href="NOTICE.md">
   <script type="module" src="src/app.js"></script>
 </head>
-<body>
-  <canvas aria-label="Posed GNM figure. Drag to orbit. Right drag to pan. Scroll to zoom." tabindex="0"></canvas>
+<body class="loading">
+  <canvas id="stage" tabindex="0" aria-label="Studio figure. Drag to turn. Shift-drag to move. Scroll to zoom."></canvas>
   <header>
-    <img src="rabbit.svg" alt="" width="42" height="42">
-    <h1>Rabbit Hole</h1>
-    <span class="edition">Motion study</span>
+    <button id="about" aria-label="About Rabbit Hole" aria-haspopup="dialog">
+      <img src="rabbit.svg" alt="" width="33" height="33"> Rabbit Hole <span>Studio</span>
+    </button>
     <div class="tools">
-      <button id="reset" aria-label="Reset camera" title="Reset camera (R)">
-        <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.6 6M4 5v6h6"/></svg>
-      </button>
-      <button id="about" title="Project and controls" aria-label="About and controls">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></svg>
-      </button>
-      <button id="export" title="Download this movement and its rig as a GLB" disabled>
-        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-        <span>Export </span>GLB
-      </button>
+      <button id="reset" aria-label="Reset camera" title="Reset camera (R)"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.6 6M4 5v6h6"/></svg></button>
+      <button id="portrait" aria-pressed="false">Portrait</button>
+      <button id="still" disabled aria-label="Save PNG" title="Save still"><svg viewBox="0 0 24 24"><path d="M4 6h3l2-2h6l2 2h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <button id="full" hidden aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+      <button id="export" disabled title="Download the active motion and model"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> GLB</button>
     </div>
   </header>
   <main>
-    <nav id="clips" aria-label="Movement">
-      <h2>Movements <span id="total"></span></h2>
+    <section id="clips" aria-label="Movements" hidden>
+      <h2>Movement <button data-close aria-label="Close movements">×</button></h2>
       <div id="list"></div>
-    </nav>
-    <section class="inspector" aria-label="Display">
-      <div class="modes" role="group" aria-label="Show">
+      <label class="row orbit">Slow orbit at impact<input type="checkbox" id="orbit"></label>
+    </section>
+    <section id="model" aria-label="Model" hidden>
+      <h2>Model <button id="original" hidden>Restore</button><button data-close aria-label="Close model">×</button></h2>
+      <div class="modes" role="group" aria-label="Display">
         <button data-mode="0" aria-pressed="true">Surface</button>
         <button data-mode="1" aria-pressed="false">Mesh</button>
+        <button data-mode="3" aria-pressed="false">Strain</button>
         <button data-mode="2" aria-pressed="false">Rig</button>
       </div>
-      <div class="tune">
-        <label for="shape">Shape <output id="value">0.00</output></label>
-        <input id="shape" aria-label="Body shape" type="range" min="-1" max="1" step=".01" value="0">
-        <label class="switch">Distribute twist<input type="checkbox" id="twist" checked></label>
-      </div>
       <p id="stat"></p>
+      <div class="row" id="strainRow" hidden>
+        <label for="strain">Range</label><input id="strain" type="range" min="2" max="35" value="12"><output id="strainRead" for="strain">±12%</output>
+      </div>
+      <div class="row"><label id="mixLabel" for="blend">Starter</label><input id="blend" type="range" min="0" max="1" step=".01" value="1" title="Blend from stock to sculpt"><output id="mixValue" for="blend">100%</output></div>
+      <div class="row"><label for="shape">Shape</label><input id="shape" type="range" min="-1" max="1" step=".01" value="0"><output for="shape" id="value">0.00</output></div>
+      <label class="row">Distribute twist<input type="checkbox" id="twist" checked></label>
+      <div class="row replace">
+        <button id="template" title="Save the blended rest mesh before Shape">Save OBJ</button>
+        <label class="import">Load OBJ<input type="file" id="import" accept=".obj"></label>
+      </div>
+      <p id="modelName" role="status">Stock mesh</p>
     </section>
-  </main>
-  <footer>
-    <button id="play" aria-label="Play" disabled>
-      <svg viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5Z"/></svg>
-    </button>
-    <div class="current">
-      <label for="choose" class="sr">Movement</label>
-      <select id="choose"></select>
-      <strong id="name"></strong>
+    <section id="style" aria-label="Materials" hidden>
+      <h2>Materials <button id="resetStyle">Restore</button><button data-close aria-label="Close materials">×</button></h2>
+      <div id="parts">
+        <button data-part-index="0"><i></i>Iris</button>
+        <button data-part-index="1"><i></i>Hair</button>
+        <button data-part-index="2"><i></i>Lips</button>
+        <button data-part-index="3"><i></i>Suit</button>
+        <button data-part-index="4"><i></i>Trim</button>
+        <button data-part-index="5"><i></i>Foil</button>
+      </div>
+      <div id="swatches" role="group" aria-label="Colour grid"></div>
+      <div class="row recipe"><output id="toneRead"></output><label id="fabricRow">Weave
+        <select id="fabric"><option value="0">Knit</option><option value="1">Satin</option><option value="2">Wool</option></select>
+      </label></div>
+      <div class="row" id="mixRow"><label id="amountLabel" for="amount">Mix</label><input id="amount" type="range" min="0" max="100"><output id="amountRead" for="amount"></output></div>
+      <div class="row" id="sparkRow" hidden><label for="pattern">Pattern</label>
+        <select id="pattern"><option value="0">Wing</option><option value="1">Dust</option><option value="2">Arc</option><option value="3">Starlight</option></select>
+        <button id="clearFoil">Clear</button>
+      </div>
+      <div class="row" id="lipFoilRow" hidden><label for="lipFoil">Lip foil</label>
+        <input id="lipFoil" type="range" min="0" max="100"><output id="lipFoilRead" for="lipFoil"></output>
+      </div>
+      <div class="row" id="hairRow"><label>Hair <input type="checkbox" id="hair" checked></label>
+        <select id="cut" aria-label="Haircut"><option value="0">Crop</option><option value="1">Bob</option></select>
+      </div>
+      <div class="row surface"><label for="glaze">Face</label><select id="glaze">
+        <option value="0">Ivory</option><option value="1">Ochre</option><option value="2">Umber</option><option value="3">Slate</option><option value="4">Onyx</option>
+      </select><label for="sheen">Sheen</label><input id="sheen" type="range" min="0" max="100"></div>
+    </section>
+    <section id="faces" aria-label="Expression" hidden>
+      <h2>Mood <button id="resetMood">Restore</button><button data-close aria-label="Close mood">×</button></h2>
+      <output id="moodName" aria-live="polite"></output>
+    <div id="expressions">
+     <div id="moodPad" tabindex="0" role="group" aria-label="Mood. Reach toward a label for a stronger expression. Mix with the arrow keys. Home returns to rest.">
+      <div id="moodMap" aria-hidden="true">
+       <svg viewBox="-100 -100 200 200" preserveAspectRatio="none">
+        <defs><path id="moodRim"/></defs><path id="moodSpokes"/>
+        <use href="#moodRim" transform="scale(.34)"/><use href="#moodRim" transform="scale(.67)"/><use href="#moodRim" class="rim"/>
+        <line id="moodLine" x1="0" y1="0" x2="0" y2="0"/>
+       </svg>
+       <i id="moodPoint"></i>
+      </div>
+     </div>
     </div>
-    <input id="phase" aria-label="Scrub motion" type="range" min="0" max="1" step=".0001" value="0">
-    <label class="sr" for="rate">Playback speed</label>
-    <select id="rate" title="Playback speed">
-      <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option>
-    </select>
-  </footer>
-  <p id="status" role="status">Preparing the rig…</p>
-  <noscript>Enable JavaScript to view the animation.</noscript>
-  <dialog aria-labelledby="title">
-    <form method="dialog"><button aria-label="Close" title="Close">×</button></form>
-    <h2 id="title">Inside the rig</h2>
-    <p>One neutral Google GNM body, 13 movements. Each pose drives 64 joints. Another 24 transforms spread rotation along the limbs. Switch off twist and watch the forearms during a punch.</p>
-    <p>Drag to orbit. Right-drag or use two fingers to pan. Scroll or pinch to zoom. Space plays and pauses. The arrow keys step through samples when paused. R resets the camera.</p>
-    <p>Export GLB saves the selected motion at full speed with the current body shape and twist setting. Details and terms are in <a href="NOTICE.md">the project notes</a>.</p>
-    <p><a href="https://x.com/AIMachineDream" target="_blank" rel="noopener noreferrer">Work with me ↗</a></p>
+    </section>
+    <section id="lamp" aria-label="Studio" hidden>
+      <h2>Studio <button id="resetLight">Restore</button><button data-close aria-label="Close studio">×</button></h2>
+    <div id="lightGrid" role="group" aria-label="Light position" title="Drag to place the light. Use arrow keys for precise adjustments.">
+     <input id="light" type="range" min="-110" max="110" value="-34" aria-label="Light angle">
+     <input id="elevation" type="range" min="-82" max="82" value="27" aria-label="Light elevation" aria-orientation="vertical">
+     <i aria-hidden="true"></i>
+     <output id="degree" for="light elevation" aria-live="off"></output>
+    </div>
+    <div class="row sizeRow"><label for="lightSize" title="Softbox width × height"><span>Softbox </span>W × H</label><input id="lightSize" type="range" min="12.5" max="300" step="0.5" value="100" aria-label="Softbox size"><output for="lightSize" title="Softbox width × height" id="sizeRead"></output></div>
+    <div id="colourField" role="group" aria-label="Light colour" title="Drag across for hue, up for colour, down to white. Arrow keys fine-tune.">
+      <input id="hue" type="range" min="0" max="360" step="1" value="0" aria-label="Light hue">
+      <input id="saturation" type="range" min="0" max="100" value="0" aria-orientation="vertical" aria-label="Light saturation">
+      <i aria-hidden="true"></i>
+    </div>
+    <div id="lensChart">
+     <div class="lensRead"><span>Lens</span><output for="focal" id="lensRead"></output><output for="dof" id="dofRead"></output>
+      <span id="focusRead" title="Autofocus target and distance from the sensor">Auto</span>
+     </div>
+     <div id="lensGrid" role="group" aria-label="Lens and aperture" title="Across for focal length, down for a smaller aperture and deeper focus. Arrow keys fine-tune.">
+      <input type="range" min="12" max="200" id="focal" value="85" aria-label="Focal length">
+      <input type="range" min="0" max="23" id="dof" value="0" aria-label="Aperture" aria-orientation="vertical">
+      <div class="lensAxis" aria-hidden="true"><span>12</span><span>24</span><span>50</span><span>85</span><span>135</span><span>200</span></div>
+      <div class="stopAxis" aria-hidden="true"><span>f/1.2</span><span>f/4</span><span>Off</span></div>
+      <div id="lensField"><i aria-hidden="true"></i></div>
+     </div>
+    </div>
+      <details id="bounce">
+        <summary>Fill &amp; reflections</summary>
+        <div class="row"><label for="fill">Fill</label><input id="fill" type="range" min="0" max="200"><output id="fillRead" for="fill"></output></div>
+        <div class="row"><label for="glint">Eye reflection</label><input id="glint" type="range" min="0" max="200"><output id="glintRead" for="glint"></output></div>
+      </details>
+      <div class="modes" role="group" aria-label="Background">
+        <button data-paper="0">Dark</button><button data-paper="1">Grey</button><button data-paper="2">High key</button>
+      </div>
+    </section>
+    <footer>
+      <div class="transport">
+        <button id="play" aria-label="Play" disabled><svg viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5Z"/></svg></button>
+        <div class="timeline">
+          <button id="moves" data-panel="clips" aria-controls="clips"><span id="name">Movement</span><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button>
+          <input type="range" id="phase" min="0" max="1" step=".0001" value="0" aria-label="Scrub motion">
+        </div>
+        <select id="rate" aria-label="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+      </div>
+      <nav aria-label="Inspector">
+        <button data-panel="model" aria-controls="model"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12m-9-5 9 5 9-5M7 5l10 5v9"/></svg>Model</button>
+        <button data-panel="style" aria-controls="style"><svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="6"/><circle cx="15" cy="14" r="6"/></svg>Style</button>
+        <button data-panel="faces" aria-controls="faces"><svg viewBox="0 0 24 24"><path d="M3 5q9-5 18 0v6q-1 8-9 11-8-3-9-11ZM7 10q1-1 3 0m4 0q2-1 3 0M9 15q3 3 6 0"/></svg>Mood</button>
+        <button data-panel="lamp" aria-controls="lamp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>Studio</button>
+      </nav>
+    </footer>
+  </main>
+  <p id="status" role="status"><img src="rabbit.svg" alt="" width="52" height="52">Preparing the studio…</p>
+  <p id="message" role="alert"></p>
+  <noscript>Enable JavaScript to use the studio.</noscript>
+  <dialog id="aboutSheet" aria-labelledby="title">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <h2 id="title">Rabbit Hole · Studio</h2>
+    <p>A stylized figure on the Google GNM rig, 64 control joints and 13 movements. The GPU grows the iris fibres and skin relief from numeric seeds, then lights the figure through a finite aperture.</p>
+    <p>Drag to turn, shift-drag or right-drag to pan, and scroll to zoom. Two fingers pan and pinch. Space plays or pauses. Step with the arrow keys when paused. R resets the view.</p>
+    <p>In Model, blend from stock to the starter or your own sculpt. Save OBJ writes the blend before Shape. Keep the vertex and triangle order when you edit it. Use Load OBJ to preview, then build a new HTML to keep it. GLB saves the rig and selected movement with a simplified suit. Shader edits stay in the browser.</p>
+    <p><a href="NOTICE.md">Credits and terms</a> · <a href="https://x.com/AIMachineDream" target="_blank" rel="noopener noreferrer">@AIMachineDream ↗</a></p>
   </dialog>
 </body>
 </html>

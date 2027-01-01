@@ -33,6 +33,12 @@ def pack(path, output):
         ids = np.zeros(len(xyz), dtype='u1')
         for code, key in enumerate(('eyes', 'mouth_sock', 'teeth', 'tongue'), 1):
             ids[groups[key] > 0.5] = code
+        # One bit per stock semantic mask. No scan, expression weights or reference image.
+        region_keys = ('upper_lip', 'lower_lip', 'left_brow_region', 'right_brow_region',
+                       'left_cheek_region', 'right_cheek_region', 'eye_exteriors', 'head')
+        regions = np.zeros(len(xyz), dtype='u1')
+        for bit, key in enumerate(region_keys):
+            regions |= (groups[key] > .5).astype('u1') << bit
         parts = {
             'position': xyz.astype('<f4'),
             'delta': model['vertex_identity_basis'][axis].astype('<f4'),
@@ -64,6 +70,7 @@ def pack(path, output):
         blob.extend(array.tobytes())
     doc['sha256'] = sha256(blob).hexdigest()
     output.mkdir(parents=True, exist_ok=True)
+    (output / 'regions.bin').write_bytes(regions.tobytes())
     (output / 'neutral.bin').write_bytes(blob)
     (output / 'neutral.json').write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
     print(f"{len(xyz):,} vertices, {len(tri):,} triangles, {len(blob):,} bytes  {doc['sha256']}")

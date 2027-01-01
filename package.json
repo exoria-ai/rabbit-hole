@@ -1,14 +1,14 @@
 {
-  "name": "rabbit-hole-motion",
+  "name": "rabbit-hole-studio",
   "private": true,
   "type": "module",
-  "version": "0.2.0",
-  "license": "SEE LICENSE IN LICENSE",
+  "version": "0.3.0",
+  "license": "SEE LICENSE IN NOTICE.md",
   "engines": {"node": ">=22"},
-  "description": "An interactive GNM rig and motion study. See NOTICE.md for component licences.",
+  "description": "A WebGPU character studio with 13 motions, procedural materials and glTF export.",
   "scripts": {
     "start": "node tools/serve.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test",
     "export": "node tools/export.mjs"
   }
 }

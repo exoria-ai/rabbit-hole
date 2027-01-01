@@ -2,13 +2,19 @@
 
 Inspect a working character rig in a browser, then take the same motion into a 3D tool. One neutral Google GNM body drives 13 sequences, from a single walking stride to an airborne turn. Pause a kick, orbit it, switch from surface to joints and move the body-shape slider without losing the pose.
 
-[Noncommercial terms](NOTICE.md) · [Contact @AIMachineDream](https://x.com/AIMachineDream)
+[Downloads](https://github.com/exoria-ai/rabbit-hole/releases) · [Noncommercial terms](NOTICE.md) · [Contact @AIMachineDream](https://x.com/AIMachineDream)
 
 ![A flying roundhouse on the neutral training rig in the browser](preview.png)
 
 This example shares the rig, sampled movements, skinning math and a small WebGPU player. It includes a synthetic training suit on the stock template. The hosted cast, fitted faces, hair, wardrobe, muscle surfaces, detailed skin shaders and the original simulation tools stay in the full project.
 
-## Run locally
+## Try it
+
+For a quick look, download **Rabbit-Hole-Study.html** from [Releases](https://github.com/exoria-ai/rabbit-hole/releases) and open it in a WebGPU browser. It includes the rig, player, motions and notices. Choose **Fight sequence**, pause on a kick and switch between **Surface**, **Mesh** and **Rig** to see how the pose is built.
+
+For Blender or another glTF viewer, download **Rabbit-Hole-Study.glb**. If the importer uses only four weights per vertex, choose **Rabbit-Hole-Study-4-weights.glb**. Both include all 13 clips.
+
+## Run from source
 
 Use Node.js 22 or later. All runtime assets are included. The player makes no external requests.
 
@@ -22,6 +28,12 @@ Open [127.0.0.1:8080](http://127.0.0.1:8080) in a WebGPU-capable browser. Pass `
 - Drag to orbit, right-drag to pan and scroll to zoom. On touchscreens drag with one finger or pinch and move with two. R resets the view.
 - Use **Rig** to inspect the joints or **Mesh** for the triangle edges. Try **Distribute twist** on the forearm during One-two. Shape moves one stock GNM coordinate from −1 to +1.
 - **Export GLB** saves the current movement with the displayed body shape and twist setting. The clip includes all samples at its original speed. Viewing mode, playback speed, camera and environment are preview settings.
+
+To rebuild the single-file player, put `esbuild` on the command path or set `ESBUILD` to its executable path. The release uses esbuild 0.28.2. This optional packaging step is the only JavaScript build step.
+
+```sh
+node tools/standalone.mjs study.html
+```
 
 ## Use with other tools
 
@@ -57,9 +69,7 @@ console.log(position[11], xyz.length / 3)  // right hand in metres and vertex co
 
 The player interpolates recorded poses and repeats the actions in place. Walk and Run each store one full stride. Root height was adjusted for ground contact on the mean body. Changing the shape, interpolating between samples, or importing into a different renderer can shift contact slightly.
 
-## How the player draws a pose
-
-The CPU samples 64 control joints and distributes twist across 88 skinning transforms. Each frame sends just over 5 KiB of uniforms, including the camera and rig overlay. The vertex shader applies up to six weights per vertex. Changing Shape updates only positions, normals and panel distances. The joint indices, weights and triangles stay on the GPU. Mesh creates its unique edge list on first use. Pausing playback stops the render loop until the view changes.
+Each frame sends just over 5 KiB of uniforms, including the camera and rig overlay. The vertex shader applies up to six weights per vertex. Changing Shape updates only positions, normals and panel distances. The joint indices, weights and triangles stay on the GPU. Mesh creates its unique edge list on first use. Pausing playback stops the render loop until the view changes.
 
 ## Inspect or replace the data
 
